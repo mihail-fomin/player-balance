@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление балансами игроков</title>
+    <!-- Bootstrap CSS стили -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons иконки -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container-fluid py-3">
+        <!-- Заголовок -->
+        <div class="row mb-4">
+            <div class="col">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h1 class="display-5 fw-bold text-primary">Управление балансами игроков</h1>
+                    <button id="refreshBtn" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-clockwise"></i> Обновить
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Контейнер уведомлений -->
+        <div id="alertContainer" class="row mb-3" style="display: none;">
+            <div class="col">
+                <div id="alert" class="alert alert-dismissible fade show" role="alert">
+                    <span id="alertMessage"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Индикатор загрузки -->
+        <div id="loadingSpinner" class="text-center my-5" style="display: none;">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Загрузка...</span>
+            </div>
+            <p class="mt-2">Загрузка данных...</p>
+        </div>
+
+        <!-- Основное содержимое -->
+        <div class="row">
+            <!-- Список устройств -->
+            <div class="col-lg-4 col-md-5">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-phone"></i> Устройства
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="devicesList" class="list-group list-group-flush">
+                            <!-- Здесь будут загружены устройства -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Список игроков -->
+            <div class="col-lg-8 col-md-7">
+                <div id="playersContainer" class="card shadow-sm" style="display: none;">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-people"></i> Игроки устройства: <span id="selectedDeviceName"></span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="playersList" class="row">
+                            <!-- Здесь будут загружены игроки -->
+                        </div>
+                         <!-- Индикатор загрузки для области игроков -->
+                        <div id="playersLoadingSpinner" class="players-loading-container" style="display: none;">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Загрузка игроков...</span>
+                            </div>
+                            <p class="mt-3 text-muted">Загрузка данных игроков...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Приветственное сообщение -->
+                <div id="welcomeMessage" class="card shadow-sm">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-arrow-left-circle text-muted" style="font-size: 3rem;"></i>
+                        <h3 class="text-muted mt-3">Выберите устройство</h3>
+                        <p class="text-muted">Выберите устройство из списка слева, чтобы увидеть игроков и управлять их балансами</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно операций с балансом и цифровым пинпадом -->
+    <div class="modal fade" id="balanceModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Операция с балансом</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <!-- Колонка информации об игроке -->
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Игрок:</label>
+                                <p id="modalPlayerName" class="fw-bold"></p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Текущий баланс:</label>
+                                <p id="modalCurrentBalance" class="fw-bold text-success"></p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Сумма операции:</label>
+                                <div class="pinpad-display">
+                                    <input type="text" class="form-control form-control-lg text-center" 
+                                           id="pinpadDisplay" readonly placeholder="0">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Колонка цифрового пинпада -->
+                        <div class="col-md-6">
+                            <div class="pinpad-container">
+                                <div class="pinpad-grid">
+                                    <button type="button" class="btn btn-outline-primary pinpad-btn" data-number="1">1</button>
+                                    <button type="button" class="btn btn-outline-primary pinpad-btn" data-number="2">2</button>
+                                    <button type="button" class="btn btn-outline-primary pinpad-btn" data-number="3">3</button>
+                                    
+                                    <button type="button" class="btn btn-outline-primary pinpad-btn" data-number="4">4</button>
+                                    <button type="button" class="btn btn-outline-primary pinpad-btn" data-number="5">5</button>
+                                    <button type="button" class="btn btn-outline-primary pinpad-btn" data-number="6">6</button>
+                                    
+                                    <button type="button" class="btn btn-outline-primary pinpad-btn" data-number="7">7</button>
+                                    <button type="button" class="btn btn-outline-primary pinpad-btn" data-number="8">8</button>
+                                    <button type="button" class="btn btn-outline-primary pinpad-btn" data-number="9">9</button>
+                                    
+                                    <button type="button" class="btn btn-outline-secondary pinpad-btn pinpad-clear">C</button>
+                                    <button type="button" class="btn btn-outline-primary pinpad-btn" data-number="0">0</button>
+                                    <button type="button" class="btn btn-outline-warning pinpad-btn pinpad-backspace">
+                                        <i class="bi bi-backspace"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-success btn-lg" id="depositBtn">
+                        <i class="bi bi-plus-circle"></i> Внести
+                    </button>
+                    <button type="button" class="btn btn-danger btn-lg" id="withdrawBtn">
+                        <i class="bi bi-dash-circle"></i> Снять
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
